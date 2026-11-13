@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,9 +8,7 @@ class Jaringan {
 
   static bool mati(Object e) {
     if (e is PostgrestException) return false;
-    if (e is TimeoutException ||
-        e is SocketException ||
-        e is HandshakeException) {
+    if (e is TimeoutException) {
       return true;
     }
     final teks = e.toString().toLowerCase();

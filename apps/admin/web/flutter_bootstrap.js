@@ -1,8 +1,7 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
-// GPU CanvasKit (chromium). Raster CPU bikin seluruh admin terasa berat.
-// CPU hanya jika WebGL tidak ada.
+// CanvasKit lokal (bukan gstatic). CPU hanya jika WebGL tidak ada.
 function _obosTanpaGpu() {
   try {
     const c = document.createElement("canvas");
@@ -12,10 +11,16 @@ function _obosTanpaGpu() {
   }
 }
 
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((r) => r.unregister());
+  });
+}
+
 _flutter.loader.load({
   config: {
     renderer: "canvaskit",
-    canvasKitVariant: "chromium",
+    canvasKitBaseUrl: "canvaskit/",
     canvasKitForceCpuOnly: _obosTanpaGpu(),
   },
 });
