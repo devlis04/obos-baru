@@ -34,7 +34,7 @@ class ScanLayar extends StatefulWidget {
 }
 
 class _ScanLayarState extends State<ScanLayar> {
-  static const _batasMeter = 20.0;
+  static const _batasMeter = 10.0;
   static const _toleransiJam = Duration(minutes: 3);
 
   final _kamera = MobileScannerController(

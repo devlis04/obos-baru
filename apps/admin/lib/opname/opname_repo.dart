@@ -234,7 +234,9 @@ class OpnameRepo {
   }
 
   Future<void> tutupBuku() {
-    return _sb.rpc('admin_tutup_setoran_buku').timeout(Jaringan.lambat);
+    return _sb
+        .rpc('admin_tutup_setoran_buku')
+        .timeout(const Duration(seconds: 120));
   }
 
   Future<List<UserKasbon>> usersKasbon() async {

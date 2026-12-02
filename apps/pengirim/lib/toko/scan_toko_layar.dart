@@ -28,7 +28,7 @@ class ScanTokoLayar extends StatefulWidget {
 }
 
 class _ScanTokoLayarState extends State<ScanTokoLayar> {
-  static const _batasMeter = 20.0;
+  static const _batasMeter = 10.0;
   static const _toleransiJam = Duration(minutes: 3);
 
   final _kamera = MobileScannerController(

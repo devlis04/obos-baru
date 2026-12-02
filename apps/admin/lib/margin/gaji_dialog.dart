@@ -639,6 +639,10 @@ class _DialogGajiState extends State<_DialogGaji> {
     color: Colors.black,
   );
 
+  String _teksMargin(num laba) {
+    return (laba / 2 / 1000).toStringAsFixed(1).replaceAll('.', ',');
+  }
+
   Widget _ringkasPerusahaan(IsiGaji isi) {
     const sela = SizedBox(width: 24);
     return Row(
@@ -830,12 +834,12 @@ class _DialogGajiState extends State<_DialogGaji> {
         for (final s in isi.sales) _ctrl[_kunciRasio(s.rute)]?.text ?? '0',
       ], field: true),
       _lebarKolom('Net target', [
-        Uang.rp(t.netT),
-        for (final s in isi.sales) Uang.rp(s.netTarget),
+        _teksMargin(t.netT),
+        for (final s in isi.sales) _teksMargin(s.netTarget),
       ]),
       _lebarKolom('Net actual', [
-        Uang.rp(t.netA),
-        for (final s in isi.sales) Uang.rp(s.netActual),
+        _teksMargin(t.netA),
+        for (final s in isi.sales) _teksMargin(s.netActual),
       ]),
       _lebarKolom('Net %', [
         teksRasioGaji(t.pct),
@@ -1146,8 +1150,8 @@ class _DialogGajiState extends State<_DialogGaji> {
               ),
               _selOmset(s.rute),
               _selRasio(s.rute),
-              _selSales(Uang.rp(s.netTarget)),
-              _selSales(Uang.rp(s.netActual)),
+              _selSales(_teksMargin(s.netTarget)),
+              _selSales(_teksMargin(s.netActual)),
               _selSales(teksRasioGaji(s.pctNet)),
               _selSales(Uang.rp(s.benNet)),
               _selSales('${s.ec}'),
@@ -1163,8 +1167,8 @@ class _DialogGajiState extends State<_DialogGaji> {
             _selSales('Total', angka: false, tebal: true, abu: true),
             _selSales(Uang.rp(t.omset), tebal: true, abu: true),
             _selSales(t.rasio, tebal: true, abu: true),
-            _selSales(Uang.rp(t.netT), tebal: true, abu: true),
-            _selSales(Uang.rp(t.netA), tebal: true, abu: true),
+            _selSales(_teksMargin(t.netT), tebal: true, abu: true),
+            _selSales(_teksMargin(t.netA), tebal: true, abu: true),
             _selSales(teksRasioGaji(t.pct), tebal: true, abu: true),
             _selSales(Uang.rp(t.benNet), tebal: true, abu: true),
             _selSales('${t.ec}', tebal: true, abu: true),
