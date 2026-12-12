@@ -171,6 +171,7 @@ class BarisGajiOrang {
     required this.penuh,
     required this.gaji,
     required this.kasbon,
+    this.pengali = 1,
   });
 
   final String email;
@@ -180,6 +181,7 @@ class BarisGajiOrang {
   final int penuh;
   final int gaji;
   final int kasbon;
+  final double pengali;
 }
 
 class IsiGaji {
@@ -321,6 +323,30 @@ class GajiRepo {
       }
     } catch (_) {}
     return lapangan;
+  }
+
+  Future<Map<String, double>> pengaliBenefit({required DateTime senin}) async {
+    try {
+      final hasil = await Jaringan.denganUlang(() {
+        return _sb.rpc(
+          'admin_gaji_pengali_minggu',
+          params: {'p_senin': Uang.isoHari(senin)},
+        ).timeout(Jaringan.lambat);
+      });
+      final out = <String, double>{};
+      if (hasil is List) {
+        for (final e in hasil) {
+          if (e is! Map) continue;
+          final m = Map<String, dynamic>.from(e);
+          final email = (m['email']?.toString() ?? '').trim().toLowerCase();
+          if (email.isEmpty) continue;
+          out[email] = GajiSetelan._desimal(m['pengali']);
+        }
+      }
+      return out;
+    } catch (_) {
+      return const {};
+    }
   }
 
   Future<void> simpanKasbonMinggu({
@@ -531,6 +557,7 @@ IsiGaji hitungGaji({
   Map<String, int> omsetRute = const {},
   Map<String, double> rasioRute = const {},
   Map<String, int> kasbonOrang = const {},
+  Map<String, double> pengaliBenefit = const {},
   bool rumusExcel = false,
 }) {
   final netAkt = {for (final r in ruteMargin) r.rute: r.netMargin};
@@ -709,6 +736,14 @@ IsiGaji hitungGaji({
       sisa -= v;
       gaji[o.email] = v;
     }
+    final pengali = <String, double>{};
+    for (final o in hadir) {
+      final p = pengaliBenefit[o.email.trim().toLowerCase()];
+      if (p == null || p == 1 || p < 0) continue;
+      pengali[o.email] = p;
+      final v = gaji[o.email] ?? 0;
+      gaji[o.email] = rumusExcel ? gajiMround(v * p, 500) : (v * p).round();
+    }
     for (final o in orang) {
       pengirim.add(
         BarisGajiOrang(
@@ -719,6 +754,7 @@ IsiGaji hitungGaji({
           penuh: penuh,
           gaji: gaji[o.email] ?? 0,
           kasbon: kasbonOrang[kunciKasbon(o.email, o.rute, o.nama)] ?? 0,
+          pengali: pengali[o.email] ?? 1,
         ),
       );
     }
