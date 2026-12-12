@@ -158,8 +158,8 @@ class _DialogGajiState extends State<_DialogGaji> {
         _gagal = e == null
             ? 'Benefit belum bisa dihitung. Jalankan SQL 150.'
             : Jaringan.mati(e)
-            ? 'Koneksi ke server putus. Benefit belum bisa dihitung.'
-            : pesanGagal(e, 'Benefit belum bisa dihitung. Jalankan SQL 150.');
+                ? 'Koneksi ke server putus. Benefit belum bisa dihitung.'
+                : pesanGagal(e, 'Benefit belum bisa dihitung. Jalankan SQL 150.');
       });
       _pasangField(s);
       return;
@@ -175,7 +175,11 @@ class _DialogGajiState extends State<_DialogGaji> {
     );
     _pasangField(s);
     _pasangTarget(isi.sales, timpa: true);
-    _pasangKasbon([...isi.pengirim, ...isi.gudang, ...isi.admin], timpa: true);
+    _pasangKasbon([
+      ...isi.pengirim,
+      ...isi.gudang,
+      ...isi.admin,
+    ], timpa: true);
     _buangUkur();
     setState(() {
       _setelan = s;
@@ -459,10 +463,7 @@ class _DialogGajiState extends State<_DialogGaji> {
         context,
         Jaringan.mati(e)
             ? 'Tidak ada internet. Kasbon benefit belum tersimpan.'
-            : pesanGagal(
-                e,
-                'Kasbon benefit belum tersimpan. Jalankan SQL 122.',
-              ),
+            : pesanGagal(e, 'Kasbon benefit belum tersimpan. Jalankan SQL 122.'),
       );
     } finally {
       if (mounted) setState(() => _sibuk = false);
