@@ -98,6 +98,30 @@ class CapaianDash {
     );
   }
 
+  CapaianDash salin({int? ecActual}) {
+    return CapaianDash(
+      omsetOrder: omsetOrder,
+      labaOrder: labaOrder,
+      omsetKiriman: omsetKiriman,
+      labaKiriman: labaKiriman,
+      omsetActual: omsetActual,
+      labaActual: labaActual,
+      ecOrder: ecOrder,
+      ecKiriman: ecKiriman,
+      ecActual: ecActual ?? this.ecActual,
+      xcOrder: xcOrder,
+      xcKiriman: xcKiriman,
+      xcActual: xcActual,
+      xcBatal: xcBatal,
+      notaOrder: notaOrder,
+      notaKiriman: notaKiriman,
+      notaActual: notaActual,
+      visit: visit,
+      targetEc: targetEc,
+      targetVisit: targetVisit,
+    );
+  }
+
   factory CapaianDash.dari(Map<String, dynamic>? j) {
     if (j == null) return kosong;
     return CapaianDash(
@@ -228,7 +252,8 @@ class DashboardRepo {
     if (hasil is! Map) {
       throw Exception('Ringkasan penjualan belum bisa dimuat.');
     }
-    return _baca(Map<String, dynamic>.from(hasil));
+    final isi = _baca(Map<String, dynamic>.from(hasil));
+    return _timpaEcActualDariGaji(isi);
   }
 
   IsiDashboard _baca(Map<String, dynamic> j) {
@@ -249,6 +274,72 @@ class DashboardRepo {
       hari: hari,
       total: KartuDash.dari(
         j['total'] is Map ? Map<String, dynamic>.from(j['total'] as Map) : null,
+      ),
+      rute: rute,
+    );
+  }
+
+  /// EC Actual minggu Ringkasan = EC dialog Benefit (`admin_gaji_rute_minggu`).
+  Future<IsiDashboard> _timpaEcActualDariGaji(IsiDashboard isi) async {
+    Object? hasil;
+    try {
+      hasil = await _sb
+          .rpc(
+            'admin_gaji_rute_minggu',
+            params: {'p_senin': Uang.isoHari(isi.senin)},
+          )
+          .timeout(const Duration(seconds: 45));
+    } catch (_) {
+      return isi;
+    }
+    if (hasil is! List || hasil.isEmpty) return isi;
+
+    final ecGaji = <String, int>{};
+    for (final e in hasil) {
+      if (e is! Map) continue;
+      final m = Map<String, dynamic>.from(e);
+      final rute = (m['rute']?.toString() ?? '').trim();
+      if (rute.isEmpty) continue;
+      ecGaji[rute] = Uang.dari(m['ec']);
+    }
+    if (ecGaji.isEmpty) return isi;
+
+    final rute = <KartuDash>[];
+    var totalEc = 0;
+    var berubah = false;
+    for (final k in isi.rute) {
+      final ec = ecGaji[k.rute];
+      if (ec == null) {
+        rute.add(k);
+        totalEc += k.minggu.ecActual;
+        continue;
+      }
+      if (ec != k.minggu.ecActual) berubah = true;
+      totalEc += ec;
+      rute.add(
+        KartuDash(
+          rute: k.rute,
+          nama: k.nama,
+          targetOmset: k.targetOmset,
+          targetPersen: k.targetPersen,
+          minggu: k.minggu.salin(ecActual: ec),
+          hari: k.hari,
+        ),
+      );
+    }
+    if (!berubah && isi.total.minggu.ecActual == totalEc) return isi;
+
+    return IsiDashboard(
+      senin: isi.senin,
+      sabtu: isi.sabtu,
+      hari: isi.hari,
+      total: KartuDash(
+        rute: isi.total.rute,
+        nama: isi.total.nama,
+        targetOmset: isi.total.targetOmset,
+        targetPersen: isi.total.targetPersen,
+        minggu: isi.total.minggu.salin(ecActual: totalEc),
+        hari: isi.total.hari,
       ),
       rute: rute,
     );
