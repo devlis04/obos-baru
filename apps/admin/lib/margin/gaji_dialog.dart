@@ -54,6 +54,7 @@ class _DialogGajiState extends State<_DialogGaji> {
   GajiSetelan _setelan = GajiSetelan.awal;
   IsiDashboard? _dash;
   List<GajiAbsen> _absen = const [];
+  Map<String, double> _pengali = const {};
   List<double>? _lebarSalesDasar;
   List<double>? _lebarBawahDasar;
   double _ukurSkala = 0;
@@ -109,7 +110,11 @@ class _DialogGajiState extends State<_DialogGaji> {
     IsiDashboard? dash;
     List<GajiAbsen>? absen;
     Map<String, int>? kasbon;
+    Map<String, double>? pengali;
     await Future.wait([
+      _repo.pengaliBenefit(senin: widget.senin).then((v) {
+        pengali = v;
+      }),
       _coba(() => _repo.setelan(senin: widget.senin), galat).then((v) {
         setelan = v;
       }),
@@ -141,18 +146,20 @@ class _DialogGajiState extends State<_DialogGaji> {
     final d = dash ?? _drafDash();
     final a = absen ?? const <GajiAbsen>[];
     final k = kasbon ?? const <String, int>{};
+    final pg = pengali ?? const <String, double>{};
     if (dash == null) {
       final e = galat.isEmpty ? null : galat.first;
       setState(() {
         _setelan = s;
         _dash = d;
         _absen = a;
+        _pengali = pg;
         _muat = false;
         _gagal = e == null
             ? 'Benefit belum bisa dihitung. Jalankan SQL 150.'
             : Jaringan.mati(e)
-                ? 'Koneksi ke server putus. Benefit belum bisa dihitung.'
-                : pesanGagal(e, 'Benefit belum bisa dihitung. Jalankan SQL 150.');
+            ? 'Koneksi ke server putus. Benefit belum bisa dihitung.'
+            : pesanGagal(e, 'Benefit belum bisa dihitung. Jalankan SQL 150.');
       });
       _pasangField(s);
       return;
@@ -163,20 +170,18 @@ class _DialogGajiState extends State<_DialogGaji> {
       dash: d,
       absen: a,
       kasbonOrang: k,
+      pengaliBenefit: pg,
       rumusExcel: gajiPakaiExcel(widget.senin),
     );
     _pasangField(s);
     _pasangTarget(isi.sales, timpa: true);
-    _pasangKasbon([
-      ...isi.pengirim,
-      ...isi.gudang,
-      ...isi.admin,
-    ], timpa: true);
+    _pasangKasbon([...isi.pengirim, ...isi.gudang, ...isi.admin], timpa: true);
     _buangUkur();
     setState(() {
       _setelan = s;
       _dash = d;
       _absen = a;
+      _pengali = pg;
       _isi = isi;
       _gagal = null;
       _muat = false;
@@ -349,6 +354,7 @@ class _DialogGajiState extends State<_DialogGaji> {
         omsetRute: _omsetDariField(),
         rasioRute: _rasioDariField(),
         kasbonOrang: _kasbonDariField(),
+        pengaliBenefit: _pengali,
         rumusExcel: gajiPakaiExcel(widget.senin),
       );
       _buangUkur();
@@ -453,7 +459,10 @@ class _DialogGajiState extends State<_DialogGaji> {
         context,
         Jaringan.mati(e)
             ? 'Tidak ada internet. Kasbon benefit belum tersimpan.'
-            : pesanGagal(e, 'Kasbon benefit belum tersimpan. Jalankan SQL 122.'),
+            : pesanGagal(
+                e,
+                'Kasbon benefit belum tersimpan. Jalankan SQL 122.',
+              ),
       );
     } finally {
       if (mounted) setState(() => _sibuk = false);
@@ -1301,8 +1310,11 @@ class _DialogGajiState extends State<_DialogGaji> {
   }
 
   String _judulOrang(BarisGajiOrang o) {
-    if (o.rute.isEmpty) return o.nama.isEmpty ? '—' : o.nama;
-    if (o.nama.isEmpty) return o.rute;
-    return '${o.rute} · ${o.nama}';
+    final dasar = o.rute.isEmpty
+        ? (o.nama.isEmpty ? '—' : o.nama)
+        : (o.nama.isEmpty ? o.rute : '${o.rute} · ${o.nama}');
+    if (o.pengali == 1) return dasar;
+    final p = o.pengali.toStringAsFixed(2).replaceAll(RegExp(r'0+$'), '');
+    return '$dasar ×${p.replaceAll('.', ',').replaceAll(RegExp(r',$'), '')}';
   }
 }
