@@ -2,7 +2,7 @@
 -- Dipakai dialog Benefit admin (admin_gaji_pengali_minggu) DAN app pengirim
 -- (pengirim_gaji_minggu) supaya angkanya sama. Tidak mengubah pool pasangan,
 -- jadi sisa uang tidak dialihkan ke pengirim lain.
--- Jalankan SETELAH 171. Boleh diulang.
+-- Jalankan SETELAH 172. Boleh diulang.
 --
 -- Atur pengali (SQL Editor, sebagai postgres):
 --   INSERT INTO public.gaji_pengali_benefit (senin, email, pengali, catatan)
