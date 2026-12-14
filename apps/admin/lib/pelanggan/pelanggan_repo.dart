@@ -78,14 +78,31 @@ class PelangganRepo {
     return _baca(hasil);
   }
 
+  static const int _ukuranUnggah = 150;
+
   Future<List<BarisCsvPelanggan>> unggah(List<Map<String, dynamic>> baris) async {
-    final hasil = await _sb
-        .rpc('admin_pelanggan_csv', params: {'p_baris': baris})
-        .timeout(const Duration(seconds: 120));
-    if (hasil is! List) return [];
-    return hasil
-        .whereType<Map>()
-        .map((e) => BarisCsvPelanggan.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    final semuaHasil = <BarisCsvPelanggan>[];
+    for (var dari = 0; dari < baris.length; dari += _ukuranUnggah) {
+      final sampai = dari + _ukuranUnggah < baris.length
+          ? dari + _ukuranUnggah
+          : baris.length;
+      final hasil = await _sb
+          .rpc('admin_pelanggan_csv', params: {'p_baris': baris.sublist(dari, sampai)})
+          .timeout(const Duration(seconds: 120));
+      if (hasil is! List) continue;
+      for (final e in hasil.whereType<Map>()) {
+        final b = BarisCsvPelanggan.fromJson(Map<String, dynamic>.from(e));
+        semuaHasil.add(
+          BarisCsvPelanggan(
+            baris: b.baris + dari,
+            id: b.id,
+            aksi: b.aksi,
+            ok: b.ok,
+            pesan: b.pesan,
+          ),
+        );
+      }
+    }
+    return semuaHasil;
   }
 }
