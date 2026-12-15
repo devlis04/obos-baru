@@ -454,7 +454,8 @@ class KartuSetoran extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
-        if (b.wajibKunci > 0)
+        // Buku tutup: peringatan tidak relevan (nota pending sudah difoto/pindah).
+        if (!data.ditutup && b.wajibKunci > 0)
           Text(
             b.wajibKunci == 1
                 ? 'Masih 1 nota dikirim'
