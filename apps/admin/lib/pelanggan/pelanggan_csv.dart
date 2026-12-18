@@ -37,6 +37,8 @@ class PelangganCsv {
     'latitude',
     'longitude',
     'aktif',
+    'frekuensi_minggu',
+    'minggu_awal',
     'hapus',
   ];
 
@@ -51,6 +53,21 @@ class PelangganCsv {
         '-6.9',
         '107.6',
         '1',
+        '1',
+        '',
+        '',
+      ],
+      [
+        'SBGO0002',
+        'TOKO DUA MINGGU',
+        'SBGS01',
+        'Rabu',
+        '2',
+        '-6.9',
+        '107.6',
+        '1',
+        '2',
+        '2026-12-14',
         '',
       ],
     ]);
@@ -68,6 +85,8 @@ class PelangganCsv {
           p.latitude == null ? '' : '${p.latitude}',
           p.longitude == null ? '' : '${p.longitude}',
           p.aktif ? '1' : '0',
+          '${p.frekuensiMinggu}',
+          p.mingguAwal == null ? '' : Pelanggan.isoHari(p.mingguAwal!),
           '',
         ],
     ]);
@@ -94,6 +113,16 @@ class PelangganCsv {
       final latTeks = _isi(row, const ['latitude', 'lat']);
       final lngTeks = _isi(row, const ['longitude', 'lng', 'lon']);
       final nama = _isi(row, const ['nama', 'nama_pelanggan', 'namapelanggan', 'toko']);
+      final frekTeks = _isi(row, const [
+        'frekuensi_minggu',
+        'frekuensi',
+        'freq',
+      ]);
+      final awalTeks = _isi(row, const [
+        'minggu_awal',
+        'anchor',
+        'senin_awal',
+      ]);
       keluar.add({
         'id_pelanggan': id,
         if (nama.isNotEmpty) 'nama_pelanggan': nama,
@@ -105,10 +134,30 @@ class PelangganCsv {
         if (lngTeks.isNotEmpty)
           'longitude': double.tryParse(lngTeks.replaceAll(',', '.')),
         if (aktifTeks.isNotEmpty) 'aktif': _ya(aktifTeks),
+        if (frekTeks.isNotEmpty) 'frekuensi_minggu': frekTeks,
+        if (row.containsKey('minggu_awal') ||
+            row.containsKey('anchor') ||
+            row.containsKey('senin_awal') ||
+            awalTeks.isNotEmpty)
+          'minggu_awal': _tanggalIso(awalTeks),
         'hapus': _ya(row['hapus'] ?? ''),
       });
     }
     return keluar;
+  }
+
+  static String _tanggalIso(String s) {
+    final t = s.trim();
+    if (t.isEmpty || t == '-' || t == '0') return t;
+    final iso = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(t);
+    if (iso != null) return '${iso[1]}-${iso[2]}-${iso[3]}';
+    final dmy = RegExp(r'^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$').firstMatch(t);
+    if (dmy != null) {
+      final d = dmy[1]!.padLeft(2, '0');
+      final m = dmy[2]!.padLeft(2, '0');
+      return '${dmy[3]}-$m-$d';
+    }
+    return t;
   }
 
   static String _tulis(List<String> kepala, List<List<String>> isi) {

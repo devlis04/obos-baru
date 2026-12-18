@@ -176,6 +176,7 @@ class _PelangganLayarState extends State<PelangganLayar> {
                                           p.id,
                                           if (p.rute.isNotEmpty) p.rute,
                                           if (p.visit.isNotEmpty) p.visit,
+                                          if (p.duaMinggu) '2 minggu',
                                           if (!p.aktif) 'Nonaktif',
                                         ].join(' · '),
                                         style: TextStyle(
