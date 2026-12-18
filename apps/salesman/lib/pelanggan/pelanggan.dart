@@ -7,6 +7,8 @@ class Pelanggan {
     this.urutan,
     this.latitude,
     this.longitude,
+    this.frekuensiMinggu = 1,
+    this.mingguAwal,
     this.waktuMasuk,
     this.waktuKeluar,
   });
@@ -18,11 +20,43 @@ class Pelanggan {
   final int? urutan;
   final double? latitude;
   final double? longitude;
+  final int frekuensiMinggu;
+  final DateTime? mingguAwal;
   final DateTime? waktuMasuk;
   final DateTime? waktuKeluar;
 
   bool get selesaiMingguIni => MingguKunjungan.diMingguIni(waktuKeluar);
+
+  bool jadwalPadaHari(String hari, {DateTime? acuan}) {
+    if ((visit ?? '') != hari) return false;
+    if (frekuensiMinggu <= 1) return true;
+    final awal = mingguAwal;
+    if (awal == null) return false;
+    final seninNow = MingguKunjungan.seninDari(acuan ?? DateTime.now());
+    final seninAwal = MingguKunjungan.seninDari(awal);
+    final minggu = seninNow.difference(seninAwal).inDays ~/ 7;
+    return minggu % 2 == 0;
+  }
+
   factory Pelanggan.fromJson(Map<String, dynamic> json) {
+    int frek(dynamic v) {
+      if (v is num) return v.toInt();
+      return int.tryParse(v?.toString().trim() ?? '') ?? 1;
+    }
+
+    DateTime? tgl(dynamic v) {
+      final s = v?.toString().trim() ?? '';
+      if (s.isEmpty) return null;
+      final m = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(s);
+      if (m == null) return DateTime.tryParse(s);
+      return DateTime(
+        int.parse(m[1]!),
+        int.parse(m[2]!),
+        int.parse(m[3]!),
+      );
+    }
+
+    final f = frek(json['frekuensi_minggu']);
     return Pelanggan(
       id: json['id_pelanggan']?.toString() ?? '',
       nama: (json['nama_pelanggan']?.toString() ?? '').toUpperCase(),
@@ -31,6 +65,8 @@ class Pelanggan {
       urutan: (json['urutan'] as num?)?.toInt(),
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),
+      frekuensiMinggu: f == 2 ? 2 : 1,
+      mingguAwal: tgl(json['minggu_awal']),
       waktuMasuk: parseWaktu(json['waktu_masuk']),
       waktuKeluar: parseWaktu(json['waktu_keluar']),
     );
@@ -44,6 +80,10 @@ class Pelanggan {
         'urutan': urutan,
         'latitude': latitude,
         'longitude': longitude,
+        'frekuensi_minggu': frekuensiMinggu,
+        'minggu_awal': mingguAwal == null
+            ? null
+            : MingguKunjungan.iso(mingguAwal!),
         'waktu_masuk': waktuMasuk?.toIso8601String(),
         'waktu_keluar': waktuKeluar?.toIso8601String(),
       };
@@ -61,6 +101,8 @@ class Pelanggan {
       urutan: urutan ?? this.urutan,
       latitude: latitude,
       longitude: longitude,
+      frekuensiMinggu: frekuensiMinggu,
+      mingguAwal: mingguAwal,
       waktuMasuk: waktuMasuk ?? this.waktuMasuk,
       waktuKeluar: waktuKeluar ?? this.waktuKeluar,
     );

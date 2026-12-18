@@ -9,7 +9,8 @@ class PelangganRepo {
   final SupabaseClient _sb;
 
   static const _kolom =
-      'id_pelanggan, nama_pelanggan, rute, visit, urutan, latitude, longitude';
+      'id_pelanggan, nama_pelanggan, rute, visit, urutan, latitude, longitude, '
+      'frekuensi_minggu, minggu_awal';
 
   Future<List<Pelanggan>> unduhRute(String rute, {Duration? batas}) async {
     final tunggu = batas ?? Jaringan.lambat;
@@ -93,6 +94,7 @@ class PelangganRepo {
           int.tryParse(p[1]) ?? 0,
           int.tryParse(p[2]) ?? 0,
         );
+        // Hanya nama hari (tanpa frekuensi); Visit% resmi dari server.
         if (visitToko[id] == MingguKunjungan.namaHari(hari)) hasil.add(id);
       }
       if (list.length < ukuran) break;

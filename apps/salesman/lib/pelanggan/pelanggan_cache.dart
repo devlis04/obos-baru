@@ -29,9 +29,16 @@ class PelangganCache {
     );
   }
 
-  static List<Pelanggan> saring(List<Pelanggan> semua, String hari, String rute) {
+  static List<Pelanggan> saring(
+    List<Pelanggan> semua,
+    String hari,
+    String rute, {
+    DateTime? acuan,
+  }) {
     final list = semua
-        .where((t) => t.visit == hari && t.rute == rute)
+        .where(
+          (t) => t.rute == rute && t.jadwalPadaHari(hari, acuan: acuan),
+        )
         .toList()
       ..sort((a, b) => (a.urutan ?? 0).compareTo(b.urutan ?? 0));
     return list;

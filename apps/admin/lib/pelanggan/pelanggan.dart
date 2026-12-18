@@ -8,6 +8,8 @@ class Pelanggan {
     this.latitude,
     this.longitude,
     this.aktif = true,
+    this.frekuensiMinggu = 1,
+    this.mingguAwal,
   });
 
   final String id;
@@ -18,6 +20,8 @@ class Pelanggan {
   final double? latitude;
   final double? longitude;
   final bool aktif;
+  final int frekuensiMinggu;
+  final DateTime? mingguAwal;
 
   static const hariVisit = [
     'Senin',
@@ -29,6 +33,10 @@ class Pelanggan {
     'Minggu',
   ];
 
+  bool get duaMinggu => frekuensiMinggu == 2;
+
+  String get labelFrekuensi => duaMinggu ? '2 minggu' : '1×/minggu';
+
   Map<String, dynamic> keSimpan() => {
         'id_pelanggan': id,
         'nama_pelanggan': nama.trim().toUpperCase(),
@@ -38,6 +46,8 @@ class Pelanggan {
         'latitude': latitude,
         'longitude': longitude,
         'aktif': aktif,
+        'frekuensi_minggu': frekuensiMinggu,
+        'minggu_awal': mingguAwal == null ? '' : isoHari(mingguAwal!),
       };
 
   factory Pelanggan.fromJson(Map<String, dynamic> json) {
@@ -47,6 +57,24 @@ class Pelanggan {
       return double.tryParse(v.toString().trim().replaceAll(',', '.'));
     }
 
+    int frek(dynamic v) {
+      if (v is num) return v.toInt();
+      return int.tryParse(v?.toString().trim() ?? '') ?? 1;
+    }
+
+    DateTime? tgl(dynamic v) {
+      final s = v?.toString().trim() ?? '';
+      if (s.isEmpty) return null;
+      final m = RegExp(r'(\d{4})-(\d{2})-(\d{2})').firstMatch(s);
+      if (m == null) return null;
+      return DateTime(
+        int.parse(m[1]!),
+        int.parse(m[2]!),
+        int.parse(m[3]!),
+      );
+    }
+
+    final f = frek(json['frekuensi_minggu']);
     return Pelanggan(
       id: json['id_pelanggan']?.toString() ?? '',
       nama: (json['nama_pelanggan']?.toString() ?? '').toUpperCase(),
@@ -56,6 +84,20 @@ class Pelanggan {
       latitude: d(json['latitude']),
       longitude: d(json['longitude']),
       aktif: json['aktif'] != false,
+      frekuensiMinggu: f == 2 ? 2 : 1,
+      mingguAwal: tgl(json['minggu_awal']),
     );
+  }
+
+  static String isoHari(DateTime d) {
+    final y = d.year.toString().padLeft(4, '0');
+    final b = d.month.toString().padLeft(2, '0');
+    final h = d.day.toString().padLeft(2, '0');
+    return '$y-$b-$h';
+  }
+
+  static DateTime seninDari(DateTime w) {
+    final h = DateTime(w.year, w.month, w.day);
+    return h.subtract(Duration(days: h.weekday - 1));
   }
 }

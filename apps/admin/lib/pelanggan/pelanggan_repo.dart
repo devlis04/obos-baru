@@ -28,7 +28,8 @@ class PelangganRepo {
                 p.nama.toLowerCase().contains(q) ||
                 p.id.toLowerCase().contains(q) ||
                 p.rute.toLowerCase().contains(q) ||
-                p.visit.toLowerCase().contains(q),
+                p.visit.toLowerCase().contains(q) ||
+                (p.duaMinggu && '2 minggu'.contains(q)),
           )
           .toList();
     }

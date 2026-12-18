@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../jaringan.dart';
 import '../pesan.dart';
+import '../uang.dart';
 import 'pelanggan.dart';
 import 'pelanggan_repo.dart';
 
@@ -34,6 +35,8 @@ class _PelangganPanelState extends State<PelangganPanel> {
   late bool _aktif;
   String _rute = '';
   String _visit = '';
+  int _frekuensi = 1;
+  DateTime? _mingguAwal;
   bool _proses = false;
   List<({String rute, String nama})> _sales = [];
 
@@ -68,6 +71,10 @@ class _PelangganPanelState extends State<PelangganPanel> {
     _aktif = a.aktif;
     _rute = a.rute.trim();
     _visit = a.visit.trim();
+    _frekuensi = a.frekuensiMinggu == 2 ? 2 : 1;
+    _mingguAwal = a.mingguAwal == null
+        ? null
+        : Pelanggan.seninDari(a.mingguAwal!);
   }
 
   @override
@@ -102,11 +109,34 @@ class _PelangganPanelState extends State<PelangganPanel> {
     return double.tryParse(t);
   }
 
+  Future<void> _pilihMingguAwal() async {
+    final sekarang = DateTime.now();
+    final awal = _mingguAwal ?? Pelanggan.seninDari(sekarang);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: awal,
+      firstDate: DateTime(2025),
+      lastDate: DateTime(sekarang.year + 2),
+      helpText: 'Pilih Senin minggu on pertama',
+      cancelText: 'Batal',
+      confirmText: 'Pakai',
+    );
+    if (picked == null) return;
+    setState(() => _mingguAwal = Pelanggan.seninDari(picked));
+  }
+
   Future<void> _simpan() async {
     if (_proses) return;
     final nama = _nama.text.trim();
     if (nama.isEmpty) {
       tampilPesan(context, 'Nama pelanggan wajib diisi.');
+      return;
+    }
+    if (_frekuensi == 2 && _mingguAwal == null) {
+      tampilPesan(
+        context,
+        'Minggu awal (Senin) wajib untuk frekuensi 2 minggu sekali.',
+      );
       return;
     }
     setState(() => _proses = true);
@@ -120,6 +150,8 @@ class _PelangganPanelState extends State<PelangganPanel> {
         latitude: _desimal(_lat.text),
         longitude: _desimal(_lng.text),
         aktif: _aktif,
+        frekuensiMinggu: _frekuensi,
+        mingguAwal: _frekuensi == 2 ? _mingguAwal : null,
       );
       final hasil = await _repo.simpan(simpan);
       if (!mounted) return;
@@ -308,6 +340,46 @@ class _PelangganPanelState extends State<PelangganPanel> {
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
+                        SizedBox(
+                          width: 150,
+                          child: DropdownButtonFormField<int>(
+                            key: ValueKey('frek-$_frekuensi'),
+                            initialValue: _frekuensi,
+                            isDense: true,
+                            isExpanded: true,
+                            style: const TextStyle(fontSize: 14, color: Colors.black),
+                            decoration: _isi('Frekuensi'),
+                            items: const [
+                              DropdownMenuItem(value: 1, child: Text('1× / minggu')),
+                              DropdownMenuItem(value: 2, child: Text('1× / 2 minggu')),
+                            ],
+                            onChanged: (v) => setState(() {
+                              _frekuensi = v ?? 1;
+                              if (_frekuensi == 1) _mingguAwal = null;
+                            }),
+                          ),
+                        ),
+                        if (_frekuensi == 2)
+                          SizedBox(
+                            width: 170,
+                            child: InkWell(
+                              onTap: _pilihMingguAwal,
+                              child: InputDecorator(
+                                decoration: _isi('Minggu awal (Senin)'),
+                                child: Text(
+                                  _mingguAwal == null
+                                      ? 'Pilih Senin'
+                                      : Uang.tanggal(_mingguAwal!),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: _mingguAwal == null
+                                        ? Colors.grey.shade600
+                                        : Colors.black,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         _fieldTeks(_lat, 'Latitude', min: 110, max: 160),
                         _fieldTeks(_lng, 'Longitude', min: 110, max: 160),
                       ],

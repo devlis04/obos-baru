@@ -188,7 +188,7 @@ class _IsiState extends State<_Isi> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Hanya ubah id yang sudah ada: nama, rute, visit, urutan, koordinat, aktif. Toko baru dari aplikasi salesman. Rute/visit kosong = tidak diubah; isi - untuk mengosongkan. Kolom hapus = 1: hapus, atau nonaktif jika sudah dipakai nota.',
+              'Hanya ubah id yang sudah ada: nama, rute, visit, urutan, koordinat, aktif, frekuensi_minggu (1|2), minggu_awal (YYYY-MM-DD Senin). Toko baru dari aplikasi salesman. Rute/visit kosong = tidak diubah; isi - untuk mengosongkan. Frekuensi 2 wajib minggu_awal. Kolom hapus = 1: hapus, atau nonaktif jika sudah dipakai nota.',
               style: TextStyle(fontSize: 14, color: Colors.black54),
             ),
             const SizedBox(height: 8),
