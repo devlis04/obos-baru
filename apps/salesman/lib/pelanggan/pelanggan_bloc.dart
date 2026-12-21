@@ -36,21 +36,15 @@ class PelangganBloc extends Bloc<PelangganEvent, PelangganState> {
 
     final cache = await PelangganCache.semua();
     final lokal = PelangganCache.saring(cache, event.hari, rute);
-    if (!event.paksa && lokal.isNotEmpty) {
-      emit(
-        PelangganSiap(
-          hari: event.hari,
-          rute: rute,
-          daftar: lokal,
-          dariCache: true,
-        ),
-      );
+    final ruteCache = PelangganCache.rute(cache, rute);
+    if (!event.paksa && ruteCache.isNotEmpty) {
+      emit(_siap(hari: event.hari, cache: cache, dariCache: true));
     } else {
       emit(PelangganMemuat(event.hari));
     }
 
     if (_pendingHari == event.hari) {
-      emit(PelangganSiap(hari: event.hari, rute: rute, daftar: lokal));
+      emit(_siap(hari: event.hari, cache: cache));
       return;
     }
 
@@ -60,18 +54,10 @@ class PelangganBloc extends Bloc<PelangganEvent, PelangganState> {
         batas: event.paksa || lokal.isEmpty ? Jaringan.lambat : Jaringan.cepat,
       );
       final cacheBaru = await PelangganCache.semua();
-      final hariIni = PelangganCache.saring(cacheBaru, event.hari, rute);
-      emit(PelangganSiap(hari: event.hari, rute: rute, daftar: hariIni));
+      emit(_siap(hari: event.hari, cache: cacheBaru));
     } catch (_) {
-      if (lokal.isNotEmpty) {
-        emit(
-          PelangganSiap(
-            hari: event.hari,
-            rute: rute,
-            daftar: lokal,
-            dariCache: true,
-          ),
-        );
+      if (ruteCache.isNotEmpty) {
+        emit(_siap(hari: event.hari, cache: cache, dariCache: true));
       } else if (cache.isEmpty) {
         emit(PelangganKosongNet(event.hari, rute));
       } else {
@@ -83,6 +69,20 @@ class PelangganBloc extends Bloc<PelangganEvent, PelangganState> {
         );
       }
     }
+  }
+
+  PelangganSiap _siap({
+    required String hari,
+    required List<Pelanggan> cache,
+    bool dariCache = false,
+  }) {
+    return PelangganSiap(
+      hari: hari,
+      rute: rute,
+      daftar: PelangganCache.saring(cache, hari, rute),
+      semuaRute: PelangganCache.rute(cache, rute),
+      dariCache: dariCache,
+    );
   }
 
   Future<void> _onGeser(GeserUrutan event, Emitter<PelangganState> emit) async {
@@ -108,7 +108,7 @@ class PelangganBloc extends Bloc<PelangganEvent, PelangganState> {
       rute: s.rute,
       daftar: terurut,
     );
-    emit(PelangganSiap(hari: s.hari, rute: s.rute, daftar: terurut));
+    emit(_siap(hari: s.hari, cache: await PelangganCache.semua()));
 
     _pendingHari = s.hari;
     _pendingId = terurut.map((t) => t.id).toList();
@@ -157,19 +157,20 @@ class PelangganBloc extends Bloc<PelangganEvent, PelangganState> {
         final now = state as PelangganSiap;
         if (now.hari == event.hari) {
           final cache = await PelangganCache.semua();
-          emit(
-            PelangganSiap(
-              hari: now.hari,
-              rute: now.rute,
-              daftar: PelangganCache.saring(cache, now.hari, now.rute),
-            ),
-          );
+          emit(_siap(hari: now.hari, cache: cache));
         }
       }
     } catch (_) {
       if (state is PelangganSiap) {
         final s = state as PelangganSiap;
-        emit(PelangganSiap(hari: s.hari, rute: s.rute, daftar: s.daftar));
+        emit(
+          PelangganSiap(
+            hari: s.hari,
+            rute: s.rute,
+            daftar: s.daftar,
+            semuaRute: s.semuaRute,
+          ),
+        );
       }
     } finally {
       if (!event.selesai.isCompleted) event.selesai.complete(ok);
@@ -195,13 +196,7 @@ class PelangganBloc extends Bloc<PelangganEvent, PelangganState> {
       await PelangganCache.simpan(daftar);
       if (state is! PelangganSiap) return;
       final s = state as PelangganSiap;
-      emit(
-        PelangganSiap(
-          hari: s.hari,
-          rute: s.rute,
-          daftar: PelangganCache.saring(daftar, s.hari, s.rute),
-        ),
-      );
+      emit(_siap(hari: s.hari, cache: daftar));
     } finally {
       if (!event.selesai.isCompleted) event.selesai.complete();
     }

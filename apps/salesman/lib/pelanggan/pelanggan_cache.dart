@@ -44,15 +44,55 @@ class PelangganCache {
     return list;
   }
 
+  static List<Pelanggan> rute(List<Pelanggan> semua, String rute) {
+    return [
+      for (final t in semua)
+        if (t.rute == rute) t,
+    ];
+  }
+
+  /// Kosong: daftar hari minggu on. Ada teks: toko hari itu yang cocok, plus
+  /// toko rute yang sama yang minggu ini off.
+  static List<Pelanggan> cari({
+    required List<Pelanggan> semuaRute,
+    required List<Pelanggan> daftarHari,
+    required String query,
+    DateTime? acuan,
+  }) {
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return daftarHari;
+
+    bool cocok(Pelanggan t) {
+      return t.nama.toLowerCase().contains(q) || t.id.toLowerCase().contains(q);
+    }
+
+    final hasil = <Pelanggan>[];
+    final sudah = <String>{};
+    for (final t in daftarHari) {
+      if (cocok(t) && sudah.add(t.id)) hasil.add(t);
+    }
+    final off = [
+      for (final t in semuaRute)
+        if (!t.mingguOn(acuan: acuan) && cocok(t) && sudah.add(t.id)) t,
+    ]..sort((a, b) => a.nama.toLowerCase().compareTo(b.nama.toLowerCase()));
+    hasil.addAll(off);
+    return hasil;
+  }
+
   static Future<void> timpaHari({
     required String hari,
     required String rute,
     required List<Pelanggan> daftar,
   }) async {
     final semua = await PelangganCache.semua();
-    final lain = semua
-        .where((t) => !(t.visit == hari && t.rute == rute))
-        .toList();
+    final idBaru = {for (final t in daftar) t.id};
+    // Toko minggu off hari ini tetap di cache supaya bisa dicari.
+    final lain = [
+      for (final t in semua)
+        if (!idBaru.contains(t.id) &&
+            !(t.visit == hari && t.rute == rute && t.jadwalPadaHari(hari)))
+          t,
+    ];
     await simpan([...lain, ...daftar]);
   }
 

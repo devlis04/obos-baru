@@ -27,8 +27,7 @@ class Pelanggan {
 
   bool get selesaiMingguIni => MingguKunjungan.diMingguIni(waktuKeluar);
 
-  bool jadwalPadaHari(String hari, {DateTime? acuan}) {
-    if ((visit ?? '') != hari) return false;
+  bool mingguOn({DateTime? acuan}) {
     if (frekuensiMinggu <= 1) return true;
     final awal = mingguAwal;
     if (awal == null) return false;
@@ -36,6 +35,11 @@ class Pelanggan {
     final seninAwal = MingguKunjungan.seninDari(awal);
     final minggu = seninNow.difference(seninAwal).inDays ~/ 7;
     return minggu % 2 == 0;
+  }
+
+  bool jadwalPadaHari(String hari, {DateTime? acuan}) {
+    if ((visit ?? '') != hari) return false;
+    return mingguOn(acuan: acuan);
   }
 
   factory Pelanggan.fromJson(Map<String, dynamic> json) {

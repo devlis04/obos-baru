@@ -10,10 +10,16 @@ import 'pelanggan_bloc.dart';
 import 'scan_layar.dart';
 
 class TokoKartu extends StatelessWidget {
-  const TokoKartu({super.key, required this.item, this.urutanGeser});
+  const TokoKartu({
+    super.key,
+    required this.item,
+    this.urutanGeser,
+    this.hariDaftar,
+  });
 
   final Pelanggan item;
   final int? urutanGeser;
+  final String? hariDaftar;
 
   Future<void> _peta(BuildContext context) {
     return bukaMapsToko(
@@ -58,6 +64,11 @@ class TokoKartu extends StatelessWidget {
     final status = item.selesaiMingguIni
         ? 'Sudah dikunjungi minggu ini'
         : 'Belum dikunjungi minggu ini';
+    final mingguOff = !item.mingguOn();
+    final visit = (item.visit ?? '').trim();
+    final hariLain = hariDaftar != null &&
+        visit.isNotEmpty &&
+        visit != hariDaftar;
 
     final kartu = Card(
       child: ListTile(
@@ -90,6 +101,28 @@ class TokoKartu extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+            if (mingguOff) ...[
+              const SizedBox(height: 4),
+              const Text(
+                'Minggu ini off',
+                style: TextStyle(
+                  color: Tema.redup,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (hariLain) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Hari kunjungan: $visit',
+                style: const TextStyle(
+                  color: Tema.redup,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ],
         ),
         trailing: Row(

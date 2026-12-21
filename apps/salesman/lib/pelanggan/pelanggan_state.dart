@@ -14,11 +14,13 @@ class PelangganSiap extends PelangganState {
     required this.hari,
     required this.rute,
     required this.daftar,
+    this.semuaRute = const [],
     this.dariCache = false,
   });
   final String hari;
   final String rute;
   final List<Pelanggan> daftar;
+  final List<Pelanggan> semuaRute;
   final bool dariCache;
 }
 
