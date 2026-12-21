@@ -53,6 +53,8 @@ class _CangkangLayarState extends State<CangkangLayar> {
   bool _bypassKunci = false;
   bool _selesaiMingguKunci = false;
   final _jagaAntrian = JagaAntrian();
+  final _cari = TextEditingController();
+  String _query = '';
 
   String _hariIni() {
     final w = DateTime.now().weekday;
@@ -87,6 +89,7 @@ class _CangkangLayarState extends State<CangkangLayar> {
   @override
   void dispose() {
     _jagaAntrian.berhenti();
+    _cari.dispose();
     super.dispose();
   }
 
@@ -192,6 +195,10 @@ class _CangkangLayarState extends State<CangkangLayar> {
         return BlocConsumer<PelangganBloc, PelangganState>(
           listener: (context, state) {
             if (state is PelangganSiap) {
+              if (_hariPilih != state.hari && _query.isNotEmpty) {
+                _cari.clear();
+                _query = '';
+              }
               _hariPilih = state.hari;
               SesiHp.setHari(state.hari);
               _selesaikanTunggu(state);
@@ -335,35 +342,99 @@ class _CangkangLayarState extends State<CangkangLayar> {
       );
     }
     if (state is PelangganSiap) {
-      final items = state.daftar;
-      if (items.isEmpty) {
-        return _kosongTarik(
-          hari: state.hari,
-          ikon: Icons.storefront_outlined,
-          teks: 'Tidak ada rute kunjungan untuk hari ini.',
-        );
-      }
+      final mencari = _query.isNotEmpty;
+      final items = PelangganCache.cari(
+        semuaRute: state.semuaRute,
+        daftarHari: state.daftar,
+        query: _query,
+      );
+      return Column(
+        children: [
+          _kotakCari(),
+          Expanded(child: _daftarToko(state, items, mencari: mencari)),
+        ],
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  Widget _kotakCari() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      color: Colors.white,
+      child: TextField(
+        controller: _cari,
+        decoration: InputDecoration(
+          hintText: 'Cari nama atau kode toko...',
+          prefixIcon: const Icon(Icons.search_outlined),
+          suffixIcon: _query.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.clear_outlined),
+                  onPressed: () {
+                    setState(() {
+                      _cari.clear();
+                      _query = '';
+                    });
+                  },
+                )
+              : null,
+        ),
+        onChanged: (value) {
+          setState(() => _query = value.trim().toLowerCase());
+        },
+      ),
+    );
+  }
+
+  Widget _daftarToko(
+    PelangganSiap state,
+    List<Pelanggan> items, {
+    required bool mencari,
+  }) {
+    if (items.isEmpty) {
+      return _kosongTarik(
+        hari: state.hari,
+        ikon: mencari ? Icons.search_off_outlined : Icons.storefront_outlined,
+        teks: mencari
+            ? 'Toko tidak ditemukan.'
+            : 'Tidak ada rute kunjungan untuk hari ini.',
+      );
+    }
+    if (mencari) {
       return _tarik(
         state.hari,
-        ReorderableListView.builder(
+        ListView.builder(
           padding: const EdgeInsets.only(bottom: 24, top: 8),
-          buildDefaultDragHandles: false,
           physics: const AlwaysScrollableScrollPhysics(),
           itemCount: items.length,
-          onReorderItem: (lama, baru) {
-            context.read<PelangganBloc>().add(
-              GeserUrutan(lama: lama, baru: baru),
-            );
-          },
           itemBuilder: (context, i) => TokoKartu(
             key: ValueKey(items[i].id),
             item: items[i],
-            urutanGeser: i,
+            hariDaftar: state.hari,
           ),
         ),
       );
     }
-    return const SizedBox.shrink();
+    return _tarik(
+      state.hari,
+      ReorderableListView.builder(
+        padding: const EdgeInsets.only(bottom: 24, top: 8),
+        buildDefaultDragHandles: false,
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: items.length,
+        onReorderItem: (lama, baru) {
+          context.read<PelangganBloc>().add(
+            GeserUrutan(lama: lama, baru: baru),
+          );
+        },
+        itemBuilder: (context, i) => TokoKartu(
+          key: ValueKey(items[i].id),
+          item: items[i],
+          urutanGeser: i,
+        ),
+      ),
+    );
   }
 
   Future<void> _unduhHari(String hari) async {
