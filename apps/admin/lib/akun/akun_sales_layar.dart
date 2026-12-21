@@ -43,7 +43,7 @@ class _AkunSalesLayarState extends State<AkunSalesLayar> {
     return _semua
         .where(
           (a) =>
-              a.salesman.toLowerCase().contains(q) ||
+              a.nama.toLowerCase().contains(q) ||
               a.email.toLowerCase().contains(q) ||
               a.rute.toLowerCase().contains(q),
         )

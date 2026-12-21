@@ -9,6 +9,7 @@ import 'auth_state.dart';
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   AuthBloc(this.konfig) : super(AuthAwal()) {
     on<CekSesi>(_onCek);
+    on<CekAkunAktif>(_onCekAkunAktif);
     on<MintaMasuk>(_onMasuk);
     on<MintaKeluar>(_onKeluar);
   }
@@ -20,15 +21,55 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   bool _emailSama(String a, String b) =>
       a.trim().toLowerCase() == b.trim().toLowerCase();
 
+  static const pesanAkunNonaktif =
+      'Akun sales ini dinonaktifkan. Hubungi admin.';
+
+  bool _kolomAktifHilang(Object e) {
+    final teks = e.toString().toLowerCase();
+    return teks.contains('aktif') &&
+        (teks.contains('does not exist') ||
+            teks.contains('could not find') ||
+            teks.contains('schema cache') ||
+            teks.contains('42703') ||
+            teks.contains('pgrst204'));
+  }
+
+  bool _akunNonaktif(Map<String, dynamic>? profil) {
+    if (profil == null || !profil.containsKey('aktif')) return false;
+    final nilai = profil['aktif'];
+    if (nilai == null) return false;
+    if (nilai is bool) return !nilai;
+    if (nilai is num) return nilai == 0;
+    final teks = nilai.toString().trim().toLowerCase();
+    return teks == 'false' ||
+        teks == 'f' ||
+        teks == '0' ||
+        teks == 'nonaktif' ||
+        teks == 'tidak' ||
+        teks == 'no';
+  }
+
   Future<Map<String, dynamic>?> _profilHp(String email) async {
-    final row = await _sb
-        .from('users')
-        .select('email, nama, rute, is_login, peran')
-        .eq('email', email.trim().toLowerCase())
-        .maybeSingle()
-        .timeout(_batas);
-    if (row == null) return null;
-    return Map<String, dynamic>.from(row);
+    try {
+      final row = await _sb
+          .from('users')
+          .select('email, nama, rute, is_login, peran, aktif')
+          .eq('email', email.trim().toLowerCase())
+          .maybeSingle()
+          .timeout(_batas);
+      if (row == null) return null;
+      return Map<String, dynamic>.from(row);
+    } catch (e) {
+      if (!_kolomAktifHilang(e)) rethrow;
+      final row = await _sb
+          .from('users')
+          .select('email, nama, rute, is_login, peran')
+          .eq('email', email.trim().toLowerCase())
+          .maybeSingle()
+          .timeout(_batas);
+      if (row == null) return null;
+      return Map<String, dynamic>.from(row);
+    }
   }
 
   Future<Map<String, dynamic>?> _profilAdmin() async {
@@ -133,6 +174,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
     try {
       final profil = await _profilHp(saved);
+      if (_akunNonaktif(profil)) {
+        await SesiHp.tandaiKeluar();
+        await _signOut();
+        emit(AuthKeluar(pesan: pesanAkunNonaktif));
+        return;
+      }
       if (profil != null && profil['is_login'] == false) {
         await SesiHp.tandaiKeluar();
         await _signOut();
@@ -166,6 +213,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
       emit(_masukDari(nama: nama, email: saved, peran: peran, rute: rute));
     } catch (_) {
+      if (_sb.auth.currentSession == null) {
+        await SesiHp.tandaiKeluar();
+        emit(AuthKeluar(pesan: 'Sesi tidak aktif. Masuk lagi.'));
+        return;
+      }
       emit(
         _masukDari(
           nama: await SesiHp.nama(),
@@ -240,6 +292,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
       return;
     }
+    if (_akunNonaktif(profil)) {
+      await _signOut();
+      emit(AuthKeluar(pesan: pesanAkunNonaktif));
+      return;
+    }
     final peran = profil['peran']?.toString() ?? '';
     if (!konfig.peranCocok(peran)) {
       await _signOut();
@@ -273,6 +330,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       rute: rute,
     );
     emit(_masukDari(nama: nama, email: email, peran: peran, rute: rute));
+  }
+
+  Future<void> _onCekAkunAktif(
+    CekAkunAktif event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (!konfig.pakaiSlotHp) return;
+    final sekarang = state;
+    if (sekarang is! AuthMasuk) return;
+    try {
+      final profil = await _profilHp(sekarang.email);
+      if (!_akunNonaktif(profil)) return;
+      try {
+        await _kunciSlot(false);
+      } catch (_) {}
+      await SesiHp.tandaiKeluar();
+      await _signOut();
+      emit(AuthKeluar(pesan: pesanAkunNonaktif));
+    } catch (_) {
+      // Jaringan gagal: HP yang sudah masuk tidak dikeluarkan hanya karena cek ulang.
+    }
   }
 
   Future<void> _onKeluar(MintaKeluar event, Emitter<AuthState> emit) async {
@@ -318,6 +396,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         t.contains('invalid jwt') ||
         t.contains('unauthorized')) {
       return 'Kunci API web tidak diterima server. Cek secret GitHub Pages.';
+    }
+    if (t.contains('banned') || t.contains('user is banned')) {
+      return pesanAkunNonaktif;
     }
     if (t.contains('invalid') ||
         t.contains('credential') ||
