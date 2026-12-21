@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:obos_auth/obos_auth.dart';
 import 'package:obos_core/obos_core.dart';
 
-enum HalamanAdmin { dashboard, setoran, margin, barang, pelanggan }
+enum HalamanAdmin { dashboard, setoran, margin, barang, pelanggan, akun }
 
 class AdminDrawer extends StatelessWidget {
   const AdminDrawer({super.key, required this.halaman});
@@ -47,6 +47,13 @@ class AdminDrawer extends StatelessWidget {
     _tutup(context);
     if (halaman == HalamanAdmin.pelanggan) return;
     nav.pushNamedAndRemoveUntil('/pelanggan', (r) => false);
+  }
+
+  void _keAkun(BuildContext context) {
+    final nav = Navigator.of(context);
+    _tutup(context);
+    if (halaman == HalamanAdmin.akun) return;
+    nav.pushNamedAndRemoveUntil('/akun', (r) => false);
   }
 
   @override
@@ -139,6 +146,12 @@ class AdminDrawer extends StatelessWidget {
             leading: const Icon(Icons.storefront_outlined),
             title: const Text('Pelanggan'),
             onTap: () => _kePelanggan(context),
+          ),
+          ListTile(
+            selected: halaman == HalamanAdmin.akun,
+            leading: const Icon(Icons.badge_outlined),
+            title: const Text('Akun sales'),
+            onTap: () => _keAkun(context),
           ),
           const Spacer(),
           const Divider(),

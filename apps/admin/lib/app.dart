@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:obos_auth/obos_auth.dart';
 import 'package:obos_core/obos_core.dart';
 
+import 'akun/akun_sales_layar.dart';
 import 'barang/barang_layar.dart';
 import 'beranda/beranda_admin_layar.dart';
 import 'dashboard/dashboard_layar.dart';
@@ -50,6 +51,12 @@ class AppAdmin extends StatelessWidget {
             return MaterialPageRoute<void>(
               settings: settings,
               builder: (_) => const _GerbangPelanggan(),
+            );
+          }
+          if (settings.name == '/akun') {
+            return MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => const _GerbangAkun(),
             );
           }
           return null;
@@ -153,6 +160,27 @@ class _GerbangPelanggan extends StatelessWidget {
       builder: (context, state) {
         if (state is AuthMasuk) {
           return const PelangganLayar();
+        }
+        if (state is AuthKeluar) {
+          return LoginLayar(konfig: AuthKonfig.admin, pesan: state.pesan);
+        }
+        return const Scaffold(
+          body: Center(child: CircularProgressIndicator()),
+        );
+      },
+    );
+  }
+}
+
+class _GerbangAkun extends StatelessWidget {
+  const _GerbangAkun();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) {
+        if (state is AuthMasuk) {
+          return const AkunSalesLayar();
         }
         if (state is AuthKeluar) {
           return LoginLayar(konfig: AuthKonfig.admin, pesan: state.pesan);
