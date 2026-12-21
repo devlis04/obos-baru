@@ -41,8 +41,8 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.rute_peta (rute_sales, rute_pengirim) VALUES
   ('SBGS01', 'SBGP01'),
-  ('SBGS02', 'SBGP01'),
-  ('SBGS03', 'SBGP02'),
+  ('SBGS02', 'SBGP02'),
+  ('SBGS03', 'SBGP03'),
   ('SBGS04', 'SBGP02'),
   ('SBGS05', 'SBGP03'),
   ('SBGS06', 'SBGP03'),
