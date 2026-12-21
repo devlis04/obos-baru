@@ -22,10 +22,13 @@ REVOKE ALL ON TABLE public.rute_peta FROM anon, authenticated;
 ALTER TABLE public.rute_peta ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.rute_peta FORCE ROW LEVEL SECURITY;
 
+-- Tiga rute salesman sisa: 1 sales = 1 grup pengirim.
+-- ON CONFLICT DO NOTHING: peta hidup tidak diubah jika baris sudah ada.
+-- Live: jalankan 191_pengirim_tiga_rute.sql.
 INSERT INTO public.rute_peta (rute_sales, rute_pengirim) VALUES
   ('SBGS01', 'SBGP01'),
-  ('SBGS02', 'SBGP01'),
-  ('SBGS03', 'SBGP02'),
+  ('SBGS02', 'SBGP02'),
+  ('SBGS03', 'SBGP03'),
   ('SBGS04', 'SBGP02'),
   ('SBGS05', 'SBGP03'),
   ('SBGS06', 'SBGP03'),
