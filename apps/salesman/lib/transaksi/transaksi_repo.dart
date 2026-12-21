@@ -309,12 +309,27 @@ class TransaksiRepo {
     if (id.isEmpty) return [];
     final awal = MingguKunjungan.seninSepuluhMinggu();
     final akhir = MingguKunjungan.minggu();
-    return _unduh(
-      idPelanggan: id,
-      dari: DateTime(awal.year, awal.month, awal.day).toUtc(),
-      sampai: DateTime(akhir.year, akhir.month, akhir.day, 23, 59, 59).toUtc(),
-      batas: Jaringan.cepat,
-    );
+    final hasil = await _sb
+        .rpc(
+          'salesman_potensi_toko',
+          params: {
+            'p_id_pelanggan': id,
+            'p_dari': DateTime(awal.year, awal.month, awal.day)
+                .toUtc()
+                .toIso8601String(),
+            'p_sampai': DateTime(akhir.year, akhir.month, akhir.day, 23, 59, 59)
+                .toUtc()
+                .toIso8601String(),
+          },
+        )
+        .timeout(Jaringan.cepat);
+    if (hasil is List) {
+      return [
+        for (final e in hasil)
+          if (e is Map) Nota.fromJson(Map<String, dynamic>.from(e)),
+      ].where((n) => n.id.isNotEmpty).toList();
+    }
+    return [];
   }
 
   Future<List<BarisNota>> itemNota(String idTransaksi) async {
