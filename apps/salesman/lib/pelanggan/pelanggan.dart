@@ -131,8 +131,11 @@ class MingguKunjungan {
 
   static DateTime sabtuDari(DateTime w) => seninDari(w).add(const Duration(days: 5));
 
+  static DateTime seninSepuluhMingguDari(DateTime acuan) =>
+      seninDari(acuan).subtract(const Duration(days: 7 * 9));
+
   static DateTime seninSepuluhMinggu() =>
-      senin().subtract(const Duration(days: 7 * 9));
+      seninSepuluhMingguDari(DateTime.now());
 
   static DateTime hari(DateTime w) => DateTime(w.year, w.month, w.day);
 

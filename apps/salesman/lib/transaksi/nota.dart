@@ -341,6 +341,28 @@ class Nota {
   }
 }
 
+/// Riwayat halaman toko: minimal 5 nota terbaru per kode toko.
+/// Kalau nota lebih dari 5, semua yang terunduh tetap ditampilkan.
+class RiwayatToko {
+  static const minNota = 5;
+  static const batasUnduh = 2000;
+
+  static int batasRpc({int minta = batasUnduh}) {
+    if (minta < minNota) return minNota;
+    if (minta > batasUnduh) return batasUnduh;
+    return minta;
+  }
+
+  static List<Nota> tampil(List<Nota> nota) {
+    final urut = [...nota]..sort((a, b) {
+      final aw = a.waktuOrder ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final bw = b.waktuOrder ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bw.compareTo(aw);
+    });
+    return urut;
+  }
+}
+
 class PotensiToko {
   const PotensiToko({
     required this.rataOrder,
