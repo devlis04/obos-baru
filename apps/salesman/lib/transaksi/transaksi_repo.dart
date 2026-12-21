@@ -356,7 +356,7 @@ class TransaksiRepo {
             'p_id_pelanggan': idPelanggan,
             'p_dari': dari?.toUtc().toIso8601String(),
             'p_sampai': sampai?.toUtc().toIso8601String(),
-            if (jumlah != null) 'p_batas': jumlah,
+            'p_batas': ?jumlah,
           },
         )
         .timeout(batas ?? Jaringan.cepat);
