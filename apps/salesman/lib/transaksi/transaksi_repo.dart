@@ -239,7 +239,13 @@ class TransaksiRepo {
     final id = idPelanggan.trim();
     final cloud = <Nota>[];
     try {
-      cloud.addAll(await _notaKodeToko(id, batas: Jaringan.cepat));
+      cloud.addAll(
+        await _notaKodeToko(
+          id,
+          jumlah: RiwayatToko.batasRpc(),
+          batas: Jaringan.cepat,
+        ),
+      );
       final ids = {for (final n in cloud) n.id};
       for (final antri in await TransaksiCache.untukToko(id)) {
         if (antri.aksi == 'simpan' && ids.contains(antri.idTransaksi)) {
@@ -247,7 +253,9 @@ class TransaksiRepo {
         }
       }
     } catch (_) {}
-    return _gabung(cloud, await TransaksiCache.untukToko(id));
+    return RiwayatToko.tampil(
+      _gabung(cloud, await TransaksiCache.untukToko(id)),
+    );
   }
 
   Future<List<Nota>> untukRentang({
@@ -338,6 +346,7 @@ class TransaksiRepo {
     String idPelanggan, {
     DateTime? dari,
     DateTime? sampai,
+    int? jumlah,
     Duration? batas,
   }) async {
     final hasil = await _sb
@@ -347,6 +356,7 @@ class TransaksiRepo {
             'p_id_pelanggan': idPelanggan,
             'p_dari': dari?.toUtc().toIso8601String(),
             'p_sampai': sampai?.toUtc().toIso8601String(),
+            if (jumlah != null) 'p_batas': jumlah,
           },
         )
         .timeout(batas ?? Jaringan.cepat);

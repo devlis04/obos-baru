@@ -5,11 +5,17 @@
 -- tetap memakai saringan rute yang lama.
 -- Merge tidak menjalankan file ini. SQL Editor → Run. Boleh diulang.
 -- Jalankan SETELAH 007_sales_transaksi.sql (RLS nota sales).
+-- p_batas: riwayat halaman toko, minimal 5 nota terbaru. Default 2000
+-- supaya nota lebih dari 5 tetap tampil. Potensi tetap memakai jendela waktu.
+
+DROP FUNCTION IF EXISTS public.salesman_potensi_toko(text, timestamptz, timestamptz);
+DROP FUNCTION IF EXISTS public.salesman_potensi_toko(text, timestamptz, timestamptz, integer);
 
 CREATE OR REPLACE FUNCTION public.salesman_potensi_toko(
   p_id_pelanggan text,
   p_dari timestamptz DEFAULT NULL,
-  p_sampai timestamptz DEFAULT NULL
+  p_sampai timestamptz DEFAULT NULL,
+  p_batas integer DEFAULT 2000
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -22,6 +28,7 @@ DECLARE
   v_rute text;
   v_id text;
   v_isi jsonb;
+  v_batas integer;
 BEGIN
   IF NOT public.sales_sedang_login() THEN
     RAISE EXCEPTION 'Hanya akun sales yang boleh melihat nota toko ini.';
@@ -35,6 +42,7 @@ BEGIN
   IF p_dari IS NOT NULL AND p_sampai IS NOT NULL AND p_sampai < p_dari THEN
     RETURN '[]'::jsonb;
   END IF;
+  v_batas := GREATEST(5, LEAST(COALESCE(NULLIF(p_batas, 0), 2000), 2000));
 
   -- Hanya toko yang saat ini ada di rute sales ini (layar toko).
   -- Nota diambil dari kode toko, bukan dari rute nota.
@@ -99,21 +107,21 @@ BEGIN
       AND (p_dari IS NULL OR t.waktu_order >= p_dari)
       AND (p_sampai IS NULL OR t.waktu_order <= p_sampai)
     ORDER BY t.waktu_order DESC
-    LIMIT 2000
+    LIMIT v_batas
   ) q;
 
   RETURN coalesce(v_isi, '[]'::jsonb);
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz)
+REVOKE ALL ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz, integer)
   FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz)
+REVOKE ALL ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz, integer)
   FROM anon;
-GRANT EXECUTE ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz)
+GRANT EXECUTE ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz, integer)
   TO authenticated, postgres, service_role;
 
-COMMENT ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz) IS
-  'Unduh nota halaman toko per id_pelanggan, termasuk nota rute lain. Potensi (jendela waktu) dan riwayat toko. Bukan rincian hari.';
+COMMENT ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz, integer) IS
+  'Unduh nota halaman toko per id_pelanggan, termasuk nota rute lain. Potensi (jendela waktu) dan riwayat toko (minimal 5 nota terbaru). Bukan rincian hari.';
 
 NOTIFY pgrst, 'reload schema';

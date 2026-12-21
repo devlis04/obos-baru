@@ -71,7 +71,7 @@ class _RiwayatLayarState extends State<RiwayatLayar> {
       await _repo.kirimTertunda();
       final List<Nota> data;
       if (_modeToko) {
-        data = await _repo.untukToko(widget.toko!.id);
+        data = RiwayatToko.tampil(await _repo.untukToko(widget.toko!.id));
       } else {
         final t = widget.tanggal ?? DateTime.now();
         data = await _repo.untukRentang(
