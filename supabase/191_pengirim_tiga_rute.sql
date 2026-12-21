@@ -37,8 +37,7 @@ SELECT
   u.peran,
   btrim(u.rute) AS rute,
   u.nama,
-  u.email,
-  COALESCE(u.aktif, true) AS aktif
+  u.email
 FROM public.users u
 WHERE (u.peran = 'sales' AND btrim(u.rute) IN ('SBGS01', 'SBGS02', 'SBGS03'))
    OR (u.peran = 'pengirim'
