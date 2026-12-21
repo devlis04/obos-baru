@@ -40,11 +40,6 @@ class TransaksiRepo {
       'min_strat_3, jual_strat_3, min_strat_4, jual_strat_4, '
       'min_strat_5, jual_strat_5, min_strat_6, jual_strat_6';
 
-  static const _kolom =
-      'id_transaksi, id_pelanggan, nama_pelanggan, rute, status, '
-      'waktu_order, waktu_packed, waktu_actual, pending, '
-      'transaksi_items($_kolomItem)';
-
   List<Map<String, dynamic>> _itemsKeranjang({
     required Map<String, int> keranjang,
     required List<Barang> daftar,
@@ -244,7 +239,7 @@ class TransaksiRepo {
     final id = idPelanggan.trim();
     final cloud = <Nota>[];
     try {
-      cloud.addAll(await _unduh(idPelanggan: id, batas: Jaringan.cepat));
+      cloud.addAll(await _notaKodeToko(id, batas: Jaringan.cepat));
       final ids = {for (final n in cloud) n.id};
       for (final antri in await TransaksiCache.untukToko(id)) {
         if (antri.aksi == 'simpan' && ids.contains(antri.idTransaksi)) {
@@ -309,8 +304,8 @@ class TransaksiRepo {
     if (id.isEmpty) return [];
     final awal = MingguKunjungan.seninSepuluhMinggu();
     final akhir = MingguKunjungan.minggu();
-    return _unduh(
-      idPelanggan: id,
+    return _notaKodeToko(
+      id,
       dari: DateTime(awal.year, awal.month, awal.day).toUtc(),
       sampai: DateTime(akhir.year, akhir.month, akhir.day, 23, 59, 59).toUtc(),
       batas: Jaringan.cepat,
@@ -339,46 +334,29 @@ class TransaksiRepo {
     return hitung;
   }
 
-  Future<List<Nota>> _unduh({
-    String? idPelanggan,
+  Future<List<Nota>> _notaKodeToko(
+    String idPelanggan, {
     DateTime? dari,
     DateTime? sampai,
-    String kolom = _kolom,
     Duration? batas,
   }) async {
-    final tunggu = batas ?? Jaringan.lambat;
-    final rows = <Map<String, dynamic>>[];
-    var from = 0;
-    const ukuran = 200;
-    while (from < 2000) {
-      final to = from + ukuran - 1;
-      var q = _sb.from('transaksi').select(kolom);
-      final id = (idPelanggan ?? '').trim();
-      if (id.isNotEmpty) {
-        q = q.eq('id_pelanggan', id);
-      }
-      if (dari != null) {
-        q = q.gte('waktu_order', dari.toIso8601String());
-      }
-      if (sampai != null) {
-        q = q.lte('waktu_order', sampai.toIso8601String());
-      }
-      final page = await q
-          .order('waktu_order', ascending: false)
-          .range(from, to)
-          .timeout(tunggu);
-      final list = (page as List)
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-      rows.addAll(list);
-      if (list.length < ukuran) break;
-      from += ukuran;
+    final hasil = await _sb
+        .rpc(
+          'salesman_potensi_toko',
+          params: {
+            'p_id_pelanggan': idPelanggan,
+            'p_dari': dari?.toUtc().toIso8601String(),
+            'p_sampai': sampai?.toUtc().toIso8601String(),
+          },
+        )
+        .timeout(batas ?? Jaringan.cepat);
+    if (hasil is List) {
+      return [
+        for (final e in hasil)
+          if (e is Map) Nota.fromJson(Map<String, dynamic>.from(e)),
+      ].where((n) => n.id.isNotEmpty).toList();
     }
-    return rows
-        .map(Nota.fromJson)
-        .where((n) => n.id.isNotEmpty)
-        .toList();
+    return [];
   }
 
   List<Nota> _gabung(List<Nota> cloud, List<NotaAntri> antrian) {
