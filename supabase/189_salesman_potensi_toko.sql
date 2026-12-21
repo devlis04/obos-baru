@@ -1,15 +1,15 @@
--- Potensi halaman toko salesman: unduh nota per kode toko (id_pelanggan),
--- termasuk nota actual yang rutenya beda dengan rute sales yang login.
--- Hanya RPC ini yang boleh melihat nota rute lain. RLS transaksi tidak diubah.
--- Riwayat toko, daftar kunjungan, cari, gaji, admin, CSV, dan ringkasan
+-- Potensi dan riwayat halaman toko salesman: unduh nota per kode toko
+-- (id_pelanggan), termasuk nota yang rutenya beda dengan rute sales yang login.
+-- Satu Run file ini cukup untuk keduanya. RLS transaksi tidak diubah.
+-- Daftar kunjungan, cari, gaji, admin, CSV, rincian hari, dan layar lain
 -- tetap memakai saringan rute yang lama.
 -- Merge tidak menjalankan file ini. SQL Editor → Run. Boleh diulang.
 -- Jalankan SETELAH 007_sales_transaksi.sql (RLS nota sales).
 
 CREATE OR REPLACE FUNCTION public.salesman_potensi_toko(
   p_id_pelanggan text,
-  p_dari timestamptz,
-  p_sampai timestamptz
+  p_dari timestamptz DEFAULT NULL,
+  p_sampai timestamptz DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -24,7 +24,7 @@ DECLARE
   v_isi jsonb;
 BEGIN
   IF NOT public.sales_sedang_login() THEN
-    RAISE EXCEPTION 'Hanya akun sales yang boleh melihat potensi toko.';
+    RAISE EXCEPTION 'Hanya akun sales yang boleh melihat nota toko ini.';
   END IF;
 
   v_rute := public.rute_sales_saya();
@@ -32,12 +32,12 @@ BEGIN
   IF v_rute IS NULL OR v_rute = '' OR v_id = '' OR left(v_id, 3) = 'TMP' THEN
     RETURN '[]'::jsonb;
   END IF;
-  IF p_dari IS NULL OR p_sampai IS NULL OR p_sampai < p_dari THEN
+  IF p_dari IS NOT NULL AND p_sampai IS NOT NULL AND p_sampai < p_dari THEN
     RETURN '[]'::jsonb;
   END IF;
 
   -- Hanya toko yang saat ini ada di rute sales ini (layar toko).
-  -- Nota dihitung dari kode toko, bukan dari rute nota.
+  -- Nota diambil dari kode toko, bukan dari rute nota.
   IF NOT EXISTS (
     SELECT 1
     FROM public.pelanggan p
@@ -96,8 +96,8 @@ BEGIN
       ) AS baris
     FROM public.transaksi t
     WHERE t.id_pelanggan = v_id
-      AND t.waktu_order >= p_dari
-      AND t.waktu_order <= p_sampai
+      AND (p_dari IS NULL OR t.waktu_order >= p_dari)
+      AND (p_sampai IS NULL OR t.waktu_order <= p_sampai)
     ORDER BY t.waktu_order DESC
     LIMIT 2000
   ) q;
@@ -114,6 +114,6 @@ GRANT EXECUTE ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timest
   TO authenticated, postgres, service_role;
 
 COMMENT ON FUNCTION public.salesman_potensi_toko(text, timestamptz, timestamptz) IS
-  'Unduh nota potensi halaman toko per id_pelanggan, termasuk nota rute lain. Bukan untuk riwayat.';
+  'Unduh nota halaman toko per id_pelanggan, termasuk nota rute lain. Potensi (jendela waktu) dan riwayat toko. Bukan rincian hari.';
 
 NOTIFY pgrst, 'reload schema';
