@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:obos_auth/obos_auth.dart';
@@ -42,12 +44,56 @@ class AppSales extends StatelessWidget {
               }
               return halaman;
             },
-            home: const _Gerbang(),
+            home: const _JagaAkunSales(child: _Gerbang()),
           );
         },
       ),
     );
   }
+}
+
+class _JagaAkunSales extends StatefulWidget {
+  const _JagaAkunSales({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_JagaAkunSales> createState() => _JagaAkunSalesState();
+}
+
+class _JagaAkunSalesState extends State<_JagaAkunSales>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _cek());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _cek();
+  }
+
+  void _cek() {
+    if (!mounted) return;
+    final auth = context.read<AuthBloc>().state;
+    if (auth is AuthMasuk) {
+      context.read<AuthBloc>().add(CekAkunAktif());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _Gerbang extends StatelessWidget {
