@@ -250,7 +250,7 @@ class _IsiState extends State<_Isi> {
             ],
             _kelompok(
               'Master barang',
-              'Hanya ubah id yang sudah ada: grup, nama, satuan, rincian, kategori, pemasok utama, harga_beli, jual, strata, aktif. SKU baru dari Barang masuk. Kolom id_supplier_utama = id supplier (kosong = tidak diubah, 0 = hapus utama). harga_beli (isi > 0) disimpan sebagai harga pemasok utama, modal ikut; kosong = modal tidak diubah. Jual dan strata mengikuti isi CSV. Kolom hapus = 1: hapus, atau nonaktif jika sudah dipakai nota.',
+              'Hanya ubah id yang sudah ada: grup, nama, satuan, rincian, kategori, pemasok utama, harga_beli, jual, strata, aktif. SKU baru dari Barang masuk. Kolom id_supplier_utama = id supplier (kosong = tidak diubah, 0 = hapus utama). harga_beli (isi > 0) disimpan sebagai harga pemasok utama, modal ikut; kosong = modal tidak diubah. Jual dan min_1–min_6 mengikuti isi CSV; jual_1–jual_6 kosong = otomatis dari pengurang. Kolom hapus = 1: hapus, atau nonaktif jika sudah dipakai nota.',
               [
                 OutlinedButton(
                   style: _garis,

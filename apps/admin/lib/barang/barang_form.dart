@@ -44,6 +44,8 @@ class _BarangPanelState extends State<BarangPanel> {
   late final List<TextEditingController> _harga;
   late bool _aktif;
   bool _proses = false;
+  int _jualLama = 0;
+  int _pengurangLama = 0;
   List<({int id, String nama})> _supplier = [];
   List<({int id, String nama, int harga, bool utama})> _pemasok = [];
   int? _idUtama;
@@ -146,10 +148,21 @@ class _BarangPanelState extends State<BarangPanel> {
       a?.minStrat5 ?? 0,
       a?.minStrat6 ?? 0,
     ];
+    final hargas = [
+      a?.jualStrat1 ?? 0,
+      a?.jualStrat2 ?? 0,
+      a?.jualStrat3 ?? 0,
+      a?.jualStrat4 ?? 0,
+      a?.jualStrat5 ?? 0,
+      a?.jualStrat6 ?? 0,
+    ];
     for (var i = 0; i < 6; i++) {
       _min[i].text = mins[i] == 0 ? '' : '${mins[i]}';
+      _harga[i].text = hargas[i] == 0 ? '' : '${hargas[i]}';
     }
     _aktif = a?.aktif ?? true;
+    _jualLama = _angka(_jual);
+    _pengurangLama = _angka(_pengurang);
     _isiJualStrata();
   }
 
@@ -212,18 +225,42 @@ class _BarangPanelState extends State<BarangPanel> {
     if (mounted) setState(() {});
   }
 
+  int _rumusJualStrata(int i, {int? jual, int? pengurang}) {
+    return Barang.rumusJualStrata(
+      hargaJual: jual ?? _angka(_jual),
+      pengurang: pengurang ?? _angka(_pengurang),
+      slot: i + 1,
+    );
+  }
+
   int _jualStrata(int i) {
-    if (_min[i].text.trim().isEmpty) return 0;
-    if (_jual.text.trim().isEmpty || _pengurang.text.trim().isEmpty) return 0;
-    return _angka(_jual) - _angka(_pengurang) * (i + 1);
+    return Barang.jualStrataSimpan(
+      min: _angka(_min[i]),
+      jualKetik: _angka(_harga[i]),
+      rumus: _rumusJualStrata(i),
+    );
   }
 
   void _isiJualStrata() {
+    final jualBaru = _angka(_jual);
+    final pengBaru = _angka(_pengurang);
     for (var i = 0; i < 6; i++) {
-      final n = _jualStrata(i);
-      final teks = n <= 0 ? '' : '$n';
-      if (_harga[i].text != teks) _harga[i].text = teks;
+      if (_min[i].text.trim().isEmpty) {
+        if (_harga[i].text.isNotEmpty) _harga[i].text = '';
+        continue;
+      }
+      final rumusBaru = _rumusJualStrata(i, jual: jualBaru, pengurang: pengBaru);
+      final rumusLama =
+          _rumusJualStrata(i, jual: _jualLama, pengurang: _pengurangLama);
+      final kosong = _harga[i].text.trim().isEmpty;
+      final ikutRumus = !kosong && _angka(_harga[i]) == rumusLama && rumusLama > 0;
+      if (kosong || ikutRumus) {
+        final teks = rumusBaru <= 0 ? '' : '$rumusBaru';
+        if (_harga[i].text != teks) _harga[i].text = teks;
+      }
     }
+    _jualLama = jualBaru;
+    _pengurangLama = pengBaru;
   }
 
   String _teksLabaDari(TextEditingController jualCtrl) {
@@ -688,6 +725,13 @@ class _BarangPanelState extends State<BarangPanel> {
                     ),
                     const SizedBox(height: 4),
                     _angkaField(_pengurang, 'Pengurang', min: 100, max: 120),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'Jual 1–6 boleh diketik. Kosong = otomatis dari pengurang.',
+                        style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     for (var i = 0; i < 6; i++)
                       Padding(
@@ -701,7 +745,6 @@ class _BarangPanelState extends State<BarangPanel> {
                             _angkaField(
                               _harga[i],
                               'Jual ${i + 1}',
-                              bacaSaja: true,
                               min: 100,
                               max: 140,
                             ),
