@@ -604,9 +604,10 @@ IsiGaji hitungGaji({
 
   final grup = <String, List<int>>{};
   for (var i = 0; i < draf.length; i++) {
-    final p = draf[i].pengirim;
-    if (p.isEmpty) continue;
-    grup.putIfAbsent(p, () => []).add(i);
+    final p = draf[i].pengirim.trim();
+    // Tanpa peta: 1 sales = 1 truk (Excel AC). Jangan skip, nanti BOP = 0.
+    final kunci = p.isEmpty ? 'rute:${draf[i].rute}' : p;
+    grup.putIfAbsent(kunci, () => []).add(i);
   }
   for (final idx in grup.values) {
     final denom = rumusExcel
