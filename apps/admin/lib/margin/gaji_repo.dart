@@ -604,8 +604,10 @@ IsiGaji hitungGaji({
 
   final grup = <String, List<int>>{};
   for (var i = 0; i < draf.length; i++) {
+    // Rute kosong: omset dan rasio 0 → jangan potong BOP (−555).
+    // Sales aktif tanpa peta tetap 1:1 (Excel AC).
+    if (draf[i].omset <= 0 && draf[i].persen <= 0) continue;
     final p = draf[i].pengirim.trim();
-    // Tanpa peta: 1 sales = 1 truk (Excel AC). Jangan skip, nanti BOP = 0.
     final kunci = p.isEmpty ? 'rute:${draf[i].rute}' : p;
     grup.putIfAbsent(kunci, () => []).add(i);
   }

@@ -134,6 +134,83 @@ void main() {
     expect(_tampilan(isi.sales[0].netTarget), closeTo(6161.25, 0.2));
   });
 
+  test('rute kosong omset dan rasio 0 tidak dipotong BOP', () {
+    final isi = hitungGaji(
+      setelan: _setelanTigaSales,
+      ruteMargin: const [],
+      dash: _dash([
+        ..._tigaKartu,
+        _kartu(rute: 'SBGS04', nama: '', omset: 0, rasio: 0),
+        _kartu(rute: 'SBGS05', nama: '', omset: 0, rasio: 0),
+        _kartu(rute: 'SBGS06', nama: '', omset: 0, rasio: 0),
+        _kartu(rute: 'SBGS07', nama: '', omset: 0, rasio: 0),
+        _kartu(rute: 'SBGS08', nama: '', omset: 0, rasio: 0),
+      ]),
+      absen: const [],
+      rumusExcel: true,
+    );
+
+    expect(isi.sales, hasLength(8));
+    for (final s in isi.sales.take(3)) {
+      expect(s.bopTarget, 1110000);
+    }
+    expect(_tampilan(isi.sales[0].netTarget), closeTo(6161.25, 0.2));
+    expect(_tampilan(isi.sales[1].netTarget), closeTo(6252.25, 0.2));
+    expect(_tampilan(isi.sales[2].netTarget), closeTo(4232, 0.2));
+
+    for (final s in isi.sales.skip(3)) {
+      expect(s.bopTarget, 0);
+      expect(s.omsetTarget, 0);
+      expect(s.rasioTarget, 0);
+      expect(_tampilan(s.netTarget), closeTo(0, 0.2));
+    }
+  });
+
+  test('rute kosong dengan peta pengirim juga tidak dipotong BOP', () {
+    final isi = hitungGaji(
+      setelan: _setelanTigaSales,
+      ruteMargin: [
+        for (final k in _tigaKartu)
+          BarisMarginRute(
+            rute: k.rute,
+            nama: k.nama,
+            rutePengirim: 'SBGP${k.rute.substring(4)}',
+            nota: 0,
+            omset: 0,
+            modal: 0,
+            margin: 0,
+            marginRetur: 0,
+            ongkir: 0,
+            bop: 0,
+            selisihOpname: 0,
+          ),
+        BarisMarginRute(
+          rute: 'SBGS04',
+          nama: '',
+          rutePengirim: 'SBGP02',
+          nota: 0,
+          omset: 0,
+          modal: 0,
+          margin: 0,
+          marginRetur: 0,
+          ongkir: 0,
+          bop: 0,
+          selisihOpname: 0,
+        ),
+      ],
+      dash: _dash([
+        ..._tigaKartu,
+        _kartu(rute: 'SBGS04', nama: '', omset: 0, rasio: 0),
+      ]),
+      absen: const [],
+      rumusExcel: true,
+    );
+
+    expect(isi.sales[1].bopTarget, 1110000);
+    expect(isi.sales[3].bopTarget, 0);
+    expect(_tampilan(isi.sales[1].netTarget), closeTo(6252.25, 0.2));
+  });
+
   test('dua sales satu pengirim tetap bagi BOP satu mobil', () {
     final isi = hitungGaji(
       setelan: GajiSetelan.awal,
