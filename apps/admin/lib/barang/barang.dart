@@ -60,11 +60,17 @@ class Barang {
       hargaBeli == o.hargaBeli &&
       hargaJual == o.hargaJual &&
       minStrat1 == o.minStrat1 &&
+      jualStrat1 == o.jualStrat1 &&
       minStrat2 == o.minStrat2 &&
+      jualStrat2 == o.jualStrat2 &&
       minStrat3 == o.minStrat3 &&
+      jualStrat3 == o.jualStrat3 &&
       minStrat4 == o.minStrat4 &&
+      jualStrat4 == o.jualStrat4 &&
       minStrat5 == o.minStrat5 &&
+      jualStrat5 == o.jualStrat5 &&
       minStrat6 == o.minStrat6 &&
+      jualStrat6 == o.jualStrat6 &&
       pengurangStrata == o.pengurangStrata &&
       aktif == o.aktif &&
       idSupplierUtama == o.idSupplierUtama;
@@ -99,6 +105,27 @@ class Barang {
       satuan: sisa.substring(0, slash).trim(),
       rincian: sisa.substring(slash + 1).trim(),
     );
+  }
+
+  /// Jual slot n = harga jual − pengurang × n. 0 jika belum bisa dihitung.
+  static int rumusJualStrata({
+    required int hargaJual,
+    required int pengurang,
+    required int slot,
+  }) {
+    if (hargaJual <= 0 || pengurang <= 0 || slot < 1) return 0;
+    return hargaJual - pengurang * slot;
+  }
+
+  /// Harga tersimpan: ketikan jika ada, selain itu rumus. Min kosong = 0.
+  static int jualStrataSimpan({
+    required int min,
+    required int jualKetik,
+    required int rumus,
+  }) {
+    if (min <= 0) return 0;
+    if (jualKetik > 0) return jualKetik;
+    return rumus > 0 ? rumus : 0;
   }
 
   Map<String, dynamic> keSimpan() => {
