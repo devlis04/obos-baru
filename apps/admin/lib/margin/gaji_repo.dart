@@ -72,9 +72,9 @@ class GajiSetelan {
       omsetSemua: Uang.dari(m['omset_semua']),
       rasioSales: _desimal(m['rasio_sales']),
       visitTarget: _desimal(m['visit_target']) == 0 ? 100 : _desimal(m['visit_target']),
-      ecTarget: _desimal(m['ec_target']) == 0 ? 80 : _desimal(m['ec_target']),
-      insentif: Uang.dari(m['insentif']) == 0 ? 300000 : Uang.dari(m['insentif']),
-      netMin: _desimal(m['net_min']) == 0 ? 80 : _desimal(m['net_min']),
+      ecTarget: _desimal(m['ec_target']),
+      insentif: Uang.dari(m['insentif']),
+      netMin: _desimal(m['net_min']),
     );
   }
 
