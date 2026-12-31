@@ -157,7 +157,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       final nama = profil?['nama']?.toString() ?? await SesiHp.nama();
       final peran = profil?['peran']?.toString() ?? await SesiHp.peran();
-      final rute = profil?['rute']?.toString() ?? await SesiHp.rute();
+      final rute = _ruteProfil(profil) ?? await SesiHp.rute();
       await SesiHp.tandaiMasuk(
         email: saved,
         nama: nama,
@@ -265,7 +265,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       return;
     }
     final nama = profil['nama']?.toString() ?? '';
-    final rute = profil['rute']?.toString() ?? '';
+    final rute = _ruteProfil(profil) ?? '';
     await SesiHp.tandaiMasuk(
       email: email,
       nama: nama,
@@ -309,6 +309,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  String? _ruteProfil(Map<String, dynamic>? profil) {
+    final peran = profil?['peran']?.toString().trim().toLowerCase() ?? '';
+    if (peran == 'pelanggan') {
+      final email = profil?['email']?.toString().trim().toLowerCase() ?? '';
+      const akhir = '@toko.obos';
+      if (email.endsWith(akhir) && email.length > akhir.length) {
+        return email.substring(0, email.length - akhir.length).toUpperCase();
+      }
+    }
+    return profil?['rute']?.toString();
+  }
+
   String _pesanMasuk(AuthException e) {
     final t = '${e.code ?? ''} ${e.message}'.toLowerCase();
     if (t.contains('not confirmed') || t.contains('email_not_confirmed')) {
@@ -322,8 +334,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (t.contains('invalid') ||
         t.contains('credential') ||
         t.contains('password')) {
-      return 'Email atau kata sandi tidak sesuai.';
+      return konfig.pakaiKodeToko
+          ? 'Kode toko atau kata sandi tidak sesuai.'
+          : 'Email atau kata sandi tidak sesuai.';
     }
-    return 'Tidak bisa masuk. Periksa email, sandi, dan internet.';
+    return konfig.pakaiKodeToko
+        ? 'Tidak bisa masuk. Periksa kode toko, sandi, dan internet.'
+        : 'Tidak bisa masuk. Periksa email, sandi, dan internet.';
   }
 }

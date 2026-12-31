@@ -72,6 +72,24 @@ class PelangganRepo {
     return list.first;
   }
 
+  Future<bool> akunAda(String id) async {
+    final hasil = await _sb
+        .rpc('admin_pelanggan_akun_lihat', params: {'p_id': id})
+        .timeout(Jaringan.lambat);
+    if (hasil is List && hasil.isNotEmpty && hasil.first is Map) {
+      return (hasil.first as Map)['ada'] == true;
+    }
+    if (hasil is Map) return hasil['ada'] == true;
+    return false;
+  }
+
+  Future<void> simpanAkun(String id, String sandi) async {
+    await _sb.rpc(
+      'admin_pelanggan_akun_simpan',
+      params: {'p_id': id, 'p_sandi': sandi},
+    ).timeout(Jaringan.lambat);
+  }
+
   Future<List<Pelanggan>> semua() async {
     final hasil = await Jaringan.denganUlang(
       () => _sb.rpc('admin_pelanggan_semua').timeout(const Duration(seconds: 120)),

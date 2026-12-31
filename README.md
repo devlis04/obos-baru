@@ -1,6 +1,6 @@
 # Obos
 
-Versi baru empat app. **Project Supabase sama dengan `obos_baru`** (`https://obos1.alhan.web.id/`), skema **public**. App lama tetap skema **obos**.
+Versi baru app sales, gudang, pengirim, admin, dan toko. **Project Supabase sama dengan `obos_baru`** (`https://obos1.alhan.web.id/`), skema **public**. App lama tetap skema **obos**.
 
 Jangan jalankan SQL `obos/` ke skema `obos`. Auth (`auth.users`) dipakai bersama.
 
@@ -76,6 +76,7 @@ Setelah login, app salesman membuka daftar toko per hari kunjungan.
 cd apps/salesman && flutter run
 cd apps/gudang && flutter run
 cd apps/pengirim && flutter run
+cd apps/pelanggan && flutter run
 cd apps/admin && flutter run -d chrome
 ```
 
@@ -98,12 +99,14 @@ Jangan pakai repo `obos-admin` (itu app gaji, lain) atau `obos` (project RSL lai
 
 `.env` tidak ikut git. CI menulis `apps/admin/assets/.env` dari secret saat build.
 
-Package ID Android beda dari app lama (`com.obos.salesman`, `com.obos.gudang`, `com.obos.pengirim`) supaya bisa terpasang bersamaan.
+Package ID Android beda dari app lama (`com.obos.salesman`, `com.obos.gudang`, `com.obos.pengirim`, `com.obos.pelanggan`) supaya bisa terpasang bersamaan.
+
+App toko: jalankan `supabase/196_app_pelanggan.sql`, lalu di web admin buka Pelanggan, pilih toko, buat akun. Toko masuk dengan kode toko dan sandi. Order toko berstatus `diproses` dan masuk packing gudang. Sales tetap boleh input order.
 
 ## Folder
 
 ```text
-apps/          salesman, gudang, pengirim, admin
+apps/          salesman, gudang, pengirim, admin, pelanggan
 packages/      obos_core, obos_auth
 supabase/      SQL public
 ```
