@@ -56,10 +56,15 @@ class _LoginLayarState extends State<LoginLayar> {
     final email = _email.text.trim();
     final sandi = _sandi.text;
     if (email.isEmpty || sandi.isEmpty) {
-      tampilPesan(context, 'Email dan kata sandi wajib diisi.');
+      tampilPesan(
+        context,
+        '${widget.konfig.labelAkun} dan kata sandi wajib diisi.',
+      );
       return;
     }
-    context.read<AuthBloc>().add(MintaMasuk(email, sandi));
+    context.read<AuthBloc>().add(
+          MintaMasuk(widget.konfig.emailDariIsian(email), sandi),
+        );
   }
 
   @override
@@ -97,12 +102,19 @@ class _LoginLayarState extends State<LoginLayar> {
                   TextField(
                     controller: _email,
                     enabled: !memuat,
-                    keyboardType: TextInputType.emailAddress,
+                    keyboardType: widget.konfig.pakaiKodeToko
+                        ? TextInputType.text
+                        : TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     autocorrect: false,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
+                    textCapitalization: widget.konfig.pakaiKodeToko
+                        ? TextCapitalization.characters
+                        : TextCapitalization.none,
+                    autofillHints: widget.konfig.pakaiKodeToko
+                        ? const [AutofillHints.username]
+                        : const [AutofillHints.email],
+                    decoration: InputDecoration(
+                      labelText: widget.konfig.labelAkun,
                       enabledBorder: garisBiru,
                       focusedBorder: garisBiru,
                       border: garisBiru,

@@ -38,6 +38,9 @@ class _PelangganPanelState extends State<PelangganPanel> {
   int _frekuensi = 1;
   DateTime? _mingguAwal;
   bool _proses = false;
+  bool _akunAda = false;
+  bool _akunMuat = true;
+  late final TextEditingController _sandi;
   List<({String rute, String nama})> _sales = [];
 
   static const _pad = EdgeInsets.symmetric(horizontal: 10, vertical: 8);
@@ -50,8 +53,10 @@ class _PelangganPanelState extends State<PelangganPanel> {
     _urutan = TextEditingController();
     _lat = TextEditingController();
     _lng = TextEditingController();
+    _sandi = TextEditingController();
     _isiDari(widget.awal);
     unawaited(_muatRute());
+    unawaited(_muatAkun());
   }
 
   @override
@@ -59,6 +64,8 @@ class _PelangganPanelState extends State<PelangganPanel> {
     super.didUpdateWidget(old);
     if (old.awal.id != widget.awal.id) {
       _isiDari(widget.awal);
+      _sandi.clear();
+      unawaited(_muatAkun());
     }
   }
 
@@ -84,7 +91,54 @@ class _PelangganPanelState extends State<PelangganPanel> {
     _urutan.dispose();
     _lat.dispose();
     _lng.dispose();
+    _sandi.dispose();
     super.dispose();
+  }
+
+  Future<void> _muatAkun() async {
+    setState(() => _akunMuat = true);
+    try {
+      final ada = await _repo.akunAda(widget.awal.id);
+      if (!mounted) return;
+      setState(() {
+        _akunAda = ada;
+        _akunMuat = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _akunMuat = false);
+    }
+  }
+
+  Future<void> _simpanAkun() async {
+    final sandi = _sandi.text;
+    if (sandi.length < 6) {
+      tampilPesan(context, 'Kata sandi minimal 6 karakter.');
+      return;
+    }
+    setState(() => _proses = true);
+    try {
+      await _repo.simpanAkun(widget.awal.id, sandi);
+      if (!mounted) return;
+      _sandi.clear();
+      setState(() {
+        _akunAda = true;
+        _proses = false;
+      });
+      tampilPesan(
+        context,
+        'Akun toko ${widget.awal.id} siap. Toko masuk dengan kode toko dan sandi ini.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _proses = false);
+      tampilPesan(
+        context,
+        Jaringan.mati(e)
+            ? 'Tidak ada internet. Akun toko belum tersimpan.'
+            : pesanGagal(e, 'Akun toko belum tersimpan.'),
+      );
+    }
   }
 
   Future<void> _muatRute() async {
@@ -403,6 +457,32 @@ class _PelangganPanelState extends State<PelangganPanel> {
                     FilledButton(
                       onPressed: _proses ? null : _simpan,
                       child: Text(_proses ? 'Menyimpan…' : 'Simpan pelanggan'),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Akun aplikasi toko',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _akunMuat
+                          ? 'Mengecek akun…'
+                          : _akunAda
+                              ? 'Akun sudah ada. Isi sandi baru untuk mengganti.'
+                              : 'Belum ada akun. Isi sandi, lalu buat akun.',
+                      style: TextStyle(fontSize: 14, color: Colors.grey.shade700),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _sandi,
+                      obscureText: true,
+                      enabled: !_proses,
+                      decoration: _isi('Kata sandi toko'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: _proses ? null : _simpanAkun,
+                      child: Text(_akunAda ? 'Ganti sandi akun toko' : 'Buat akun toko'),
                     ),
                   ],
                 ),
